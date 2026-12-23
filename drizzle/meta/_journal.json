@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797963128989,
+      "tag": "0000_ai_land_v0_2_foundation",
+      "breakpoints": true
+    }
+  ]
+}

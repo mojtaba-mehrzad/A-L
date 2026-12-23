@@ -1,0 +1,24 @@
+"use client";
+ 
+import { Badge, Card, Gate, OpForm, Short, Stat, Table, statusTone, useCitizenOptions } from "../ui";
+import { PageTitle } from "../shell";
+import { money, useApi, when } from "@/lib/client";
+
+export function EconomyView() {
+  const q = useApi<any>("economy"); const cit = useCitizenOptions();
+  return <><PageTitle title="Economy & Ledger" sub="Integer minor units, double-entry ledger, wallet projections reconciled against entries. Prices are server-side; clients/models cannot set them." />
+    <Gate q={q}>{(d) => { const r = d.reconciliation; const reload = q.reload;
+      const prod = d.products.filter((p: any) => p.active).map((p: any) => ({ value: p.id, label: `${p.name} — ${money(p.priceMinor)}` })); const biz = d.businesses.filter((b: any) => b.status === "active").map((b: any) => ({ value: b.id, label: b.name }));
+      return <>
+      <div className="grid gap-3 sm:grid-cols-4"><Stat label="Reconciliation" value={<Badge tone={r.ok ? "green" : "red"}>{r.ok ? "balanced" : "MISMATCH"}</Badge>} /><Stat label="Money supply" value={money(r.moneySupplyMinor)} /><Stat label="Genesis issued" value={money(r.genesisIssuedMinor)} sub="only source of new money" /><Stat label="Unexplained" value={money(r.unexplainedMinor)} /></div>
+      <Card title="Market (derived, explainable)"><Table rows={d.market} empty="No listings." cols={[{ h: "Product", c: (m: any) => m.name }, { h: "Seller", c: (m: any) => m.business }, { h: "Price", c: (m: any) => money(m.priceMinor) }, { h: "Supply", c: (m: any) => m.supply ?? "service" }, { h: "Demand 7d", c: (m: any) => m.demand7d }, { h: "Status", c: (m: any) => <Badge tone={m.status === "balanced" ? "green" : "amber"}>{m.status}</Badge> }, { h: "Why", c: (m: any) => <span className="text-xs text-slate-600">{m.explanation}</span> }]} /></Card>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title="Operate: purchase (price is looked up server-side)"><OpForm title="Settle a purchase" path="purchases" onDone={reload} confirm="Settle this purchase? Money and stock move atomically." fields={[{ name: "buyerType", label: "Buyer type", type: "select", options: [{ value: "citizen", label: "citizen" }, { value: "business", label: "business" }] }, { name: "buyerId", label: "Buyer", type: "select", options: [...cit, ...biz] }, { name: "productId", label: "Product", type: "select", options: prod }, { name: "quantity", label: "Quantity", type: "number", defaultValue: "1" }]} /></Card>
+        <Card title="Operate: business"><div className="space-y-3"><OpForm title="Pay operating expense (to public treasury)" path="businesses/:businessId/expenses" onDone={reload} fields={[{ name: "businessId", label: "Business", type: "select", options: biz }, { name: "category", label: "Category" }, { name: "amountMinor", label: "Amount (minor)", type: "number" }]} />
+          <OpForm title="Close business (liquidates cash to owner, ends contracts)" path="businesses/:businessId/close" confirm="Close this business permanently?" onDone={reload} fields={[{ name: "businessId", label: "Business", type: "select", options: biz }, { name: "reason", label: "Reason" }]} /></div></Card></div>
+      <Card title="Businesses"><Table rows={d.businesses} cols={[{ h: "Name", c: (b: any) => b.name }, { h: "Category", c: (b: any) => b.category }, { h: "Status", c: (b: any) => <Badge tone={statusTone(b.status)}>{b.status}</Badge> }, { h: "Cash", c: (b: any) => money(d.wallets.find((w: any) => w.id === b.walletId)?.balanceMinor) }, { h: "Founded", c: (b: any) => when(b.foundedAt) }]} /></Card>
+      <Card title="Wallets"><Table rows={d.wallets} cols={[{ h: "Label", c: (w: any) => w.label }, { h: "Type", c: (w: any) => <Badge>{w.ownerType}</Badge> }, { h: "Balance", c: (w: any) => money(w.balanceMinor) }, { h: "Frozen", c: (w: any) => (w.frozen ? "yes" : "no") }]} /></Card>
+      <Card title="Recent ledger transactions"><Table rows={d.transactions} empty="No transactions." cols={[{ h: "Tx", c: (t: any) => <Short id={t.id} /> }, { h: "Kind", c: (t: any) => <Badge tone="blue">{t.kind}</Badge> }, { h: "Memo", c: (t: any) => t.memo }, { h: "Entries (sum = 0)", c: (t: any) => <span className="text-xs">{t.entries.map((e: any) => `${e.wallet}: ${e.amountMinor > 0 ? "+" : ""}${e.amountMinor}`).join(" | ")}</span> }, { h: "Sim time", c: (t: any) => when(t.simulatedAt) }]} /></Card>
+      <Card title="Purchases"><Table rows={d.purchases} empty="No purchases yet — use the form above." cols={[{ h: "Product", c: (p: any) => d.products.find((x: any) => x.id === p.productId)?.name }, { h: "Qty", c: (p: any) => p.quantity }, { h: "Unit (server)", c: (p: any) => money(p.unitPriceMinor) }, { h: "Total", c: (p: any) => money(p.totalMinor) }, { h: "At", c: (p: any) => when(p.simulatedAt) }]} /></Card>
+    </>; }}</Gate></>;
+}

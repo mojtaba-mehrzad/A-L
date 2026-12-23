@@ -1,0 +1,16 @@
+# Windows-friendly PostgreSQL for AI Land (Docker Desktop). Data lives in the named volume `ailand_pg`.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ai_land
+    ports: ["5432:5432"]
+    volumes: ["ailand_pg:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      retries: 20
+volumes:
+  ailand_pg:
